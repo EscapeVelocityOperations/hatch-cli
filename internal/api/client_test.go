@@ -621,6 +621,46 @@ func TestStreamLogs_BuildLogs(t *testing.T) {
 	}
 }
 
+func TestStreamLogs_TypeQuery(t *testing.T) {
+	tests := []struct {
+		logType  string
+		wantType string
+		wantSet  bool
+	}{
+		{"", "", false},
+		{"stdout", "stdout", true},
+		{"stderr", "stderr", true},
+	}
+	for _, tt := range tests {
+		t.Run("type="+tt.logType, func(t *testing.T) {
+			upgrader := websocket.Upgrader{}
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				q := r.URL.Query()
+				if _, set := q["type"]; set != tt.wantSet || q.Get("type") != tt.wantType {
+					t.Errorf("type query: set=%v value=%q, want set=%v value=%q", set, q.Get("type"), tt.wantSet, tt.wantType)
+				}
+				if q.Get("lines") != "25" || q.Get("follow") != "false" {
+					t.Errorf("unexpected lines/follow: %s", r.URL.RawQuery)
+				}
+				conn, err := upgrader.Upgrade(w, r, nil)
+				if err != nil {
+					return
+				}
+				defer conn.Close()
+				conn.WriteMessage(websocket.CloseMessage,
+					websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""))
+			}))
+			defer server.Close()
+
+			c := NewClient("tok123")
+			c.host = server.URL
+			if err := c.StreamLogs("myapp", 25, false, tt.logType, func(string) {}); err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+		})
+	}
+}
+
 func TestCreateApp(t *testing.T) {
 	app := App{
 		Slug:   "myapp-j9ou",
