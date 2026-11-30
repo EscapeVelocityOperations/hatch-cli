@@ -177,26 +177,37 @@ hatch info myapp --json   # machine-readable, includes status and status_reason
 
 Stream application logs. If no slug is provided, the app is auto-detected from the `hatch` git remote in the current directory.
 
+By default both the container's **stdout and stderr** are shown (two streams, merged as they arrive). Many apps write their whole log to stderr, so stdout alone would look empty.
+
 ```sh
-# Stream logs for a specific app
+# Stream stdout + stderr for a specific app
 hatch logs myapp
 
 # Auto-detect app from git remote
 hatch logs
 
-# Show last 50 lines
-hatch logs --tail 50
+# Show last 50 lines (of each stream)
+hatch logs --lines 50
 
-# Follow log output in real time
-hatch logs -f
+# Only stderr / only stdout
+hatch logs myapp --stderr
+hatch logs myapp --stream stdout
+
+# Print recent lines and exit
+hatch logs myapp --follow=false
 ```
 
 **Flags:**
 
 | Flag | Short | Description |
 |------|-------|-------------|
-| `--tail` | | Number of recent lines to show (default: 100) |
-| `--follow` | `-f` | Follow log output continuously |
+| `--lines` | `-n` | Number of recent lines to show, per stream (default: 100) |
+| `--follow` | `-f` | Follow log output continuously (default: true) |
+| `--stream` | | Container stream to show: `stdout`, `stderr` or `all` (default: `all`) |
+| `--stderr` | | Only the container stderr (shortcut for `--stream stderr`) |
+| `--build` | | Deprecated, kept for compatibility. Shows the container stderr, **not** build logs. Use `--stderr` |
+
+With `--stream all`, stdout and stderr lines are not ordered relative to each other.
 
 #### `hatch env`
 
