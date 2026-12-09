@@ -1,9 +1,12 @@
 name: CI
 
+# Manual only (h-6v610.3, Éric 2026-12-09: « je veux dépenser 0 sur github actions »). The gate
+# of a pull request runs on our own machines: scripts/ci-local.sh, see docs/ci.md. This file
+# stays as the list of commands that script must hold to (scripts/test_ci_local.sh reds the
+# gate when a `run:` here is missing from it); `gh workflow run CI` still runs it, and each run
+# uses Actions minutes.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
